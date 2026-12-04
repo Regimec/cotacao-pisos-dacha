@@ -53,7 +53,17 @@ input,select{width:100%;border:1px solid #bfb6ad;border-radius:8px;background:#f
 .dlg-box .chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:16px}
 .dlg-box .chk input{width:20px;min-height:20px}
 .dlg-actions{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}
-@media(max-width:820px){.wrap{padding:14px 9px 35px}.total-panel,.quote{grid-template-columns:1fr}}
+@media(max-width:820px){.wrap{padding:14px 9px 35px}.total-panel,.quote{grid-template-columns:1fr}
+  table{min-width:0}thead{display:none}
+  tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 10px;padding:14px 12px;border-bottom:8px solid #f1ece5}
+  td{padding:0;border:0;display:block}
+  td::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:700}
+  td:nth-child(5),td:nth-child(6),td:nth-child(9){grid-column:1/-1}
+  td.subtotal{text-align:left;font-size:18px;align-self:end;padding-bottom:8px}
+  td:nth-child(9)::before{display:none}
+  .row-actions{justify-content:flex-end}
+  .toolbar{position:sticky;top:0;z-index:5}
+}
 </style>
 </head>
 <body>
@@ -375,9 +385,13 @@ function render(){
       <td class="subtotal" id="subtotal-${i}">—</td>
       <td><div class="row-actions"><button class="danger delRoom" data-i="${i}" type="button">Excluir</button></div></td></tr>`;
   }).join("");
-  updateTotals();
+  labelCells();updateTotals();
 }
 
+function labelCells(){
+  const heads=[...document.querySelectorAll("thead th")].map(th=>th.textContent);
+  document.querySelectorAll("#floorRows tr").forEach(tr=>[...tr.children].forEach((td,i)=>td.setAttribute("data-l",heads[i]||"")));
+}
 function rows(){
   return state.rooms.map((r,i)=>{const k=String(i),a=num(r.area),p=num(state.prices[k]);return{r,k,a,p,sub:a>0&&p>0?a*p:0}});
 }
