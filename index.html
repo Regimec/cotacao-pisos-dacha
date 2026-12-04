@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cotação de Pisos Dacha</title>
+<style>
+/* VOICE: ferramenta de obra, direta. IDEA: folha de cotação levada à loja.
+   PICTURE: a própria tabela. COLOUR/TYPE: madeira e pedra, Arial. LAYOUT: cabeçalho, dados da loja, tabela, totais. */
+:root{color-scheme:light;--bg:#f5f2ed;--card:#fff;--text:#282522;--muted:#716b65;--line:#ddd5cc;--wood:#765039;--soft:#f8f3ed;--danger:#8b4b40;--ok:#42604b;--total:#3e3935}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--text);background:linear-gradient(180deg,#faf8f5,#f1ece5)}
+.wrap{max-width:1350px;margin:auto;padding:22px 14px 50px}
+.hero{color:#fff;padding:25px 27px;border-radius:18px;background:linear-gradient(135deg,#3e3935,#6e594a 58%,#967053)}
+.hero h1{margin:0 0 7px;font-size:clamp(24px,4vw,36px);line-height:1.1}
+.hero p{margin:0;line-height:1.5;opacity:.92}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:18px;overflow:hidden}
+.card-head{padding:17px 19px;border-bottom:1px solid var(--line)}
+.card-head h2{margin:0 0 4px;font-size:20px}
+.card-head p{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.quote{display:grid;grid-template-columns:2fr 1fr 2fr;gap:12px;padding:16px 19px}
+.quote .full{grid-column:1/-1}
+textarea{width:100%;border:1px solid #bfb6ad;border-radius:8px;padding:9px 10px;font:16px Arial,Helvetica,sans-serif;color:#292624;resize:vertical}
+.quote label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:700}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;padding:12px 18px;background:#faf8f5;border-bottom:1px solid var(--line);align-items:center}
+button{border:0;border-radius:9px;padding:12px 15px;font-size:14px;font-weight:700;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c9a27f;outline-offset:1px}
+button:disabled{opacity:.55;cursor:wait}
+.primary{background:var(--wood);color:#fff}
+.secondary{background:#e4ddd5;color:#37312d}
+.ok{background:var(--ok);color:#fff}
+.danger{background:#f0e3df;color:var(--danger)}
+.msg{font-size:13px;color:var(--muted)}
+.pdflink{display:none;padding:12px 18px;background:#eef3ee;border-bottom:1px solid var(--line);font-size:15px}.pdflink a{color:var(--ok);font-weight:700}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:1420px}
+th{background:#eee8e1;text-align:left;padding:10px;font-size:12px;color:#4d453e;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid #eee9e4;font-size:13px;vertical-align:middle}
+input,select{width:100%;border:1px solid #bfb6ad;border-radius:8px;background:#fff;color:#292624;padding:9px 10px;font-size:16px;min-height:40px}
+.money-input{text-align:right}
+.subtotal{min-width:120px;font-weight:700;color:var(--wood);text-align:right;white-space:nowrap}
+.row-actions button{padding:8px 10px;min-height:38px;font-size:13px}
+.note{margin-top:16px;border-left:4px solid var(--wood);background:var(--soft);padding:13px 15px;border-radius:8px;color:#5d554e;font-size:13px;line-height:1.5}
+.total-panel{margin-top:18px;background:var(--total);color:#fff;border-radius:16px;padding:20px 22px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:center}
+.total-item span{display:block;font-size:12px;opacity:.78;margin-bottom:5px}
+.total-item strong{font-size:clamp(21px,3vw,30px);white-space:nowrap}
+.footer{text-align:center;color:#847b73;font-size:12px;margin-top:22px}
+.dlg{position:fixed;inset:0;background:rgba(30,25,22,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.dlg.open{display:flex}
+.dlg-box{background:#fff;border-radius:14px;padding:20px;max-width:420px;width:100%}
+.dlg-box h3{margin:0 0 8px;font-size:18px}
+.dlg-box p{margin:0 0 16px;color:#5d554e;font-size:14px;line-height:1.5}
+.dlg-box .chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:16px}
+.dlg-box .chk input{width:20px;min-height:20px}
+.dlg-actions{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:820px){.wrap{padding:14px 9px 35px}.total-panel,.quote{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section class="hero">
+  <h1>Cotação de pisos — Residência Dacha</h1>
+  <p>Preencha os dados da loja e o valor por m² de cada ambiente. Baixe o PDF, depois limpe a cotação e faça a próxima loja.</p>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Dados da cotação</h2>
+    <p>Aparecem no cabeçalho do PDF.</p>
+  </div>
+  <div class="quote">
+    <div><label for="qLoja">Loja / fornecedor</label><input id="qLoja" placeholder="Ex.: Loja de pisos Centro"></div>
+    <div><label for="qData">Data</label><input id="qData" type="date"></div>
+    <div><label for="qContato">Vendedor / contato / validade</label><input id="qContato" placeholder="Ex.: João · (15) 99999-9999 · válida 10 dias"></div>
+    <div class="full"><label for="qObs">Observações da cotação</label><textarea id="qObs" rows="3" placeholder="Ex.: frete incluso, prazo de entrega, rodapé à parte, desconto à vista..."></textarea></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Pisos por ambiente</h2>
+    <p>Ambientes com a mesma letra de grupo representam o mesmo modelo/cor de piso. Tudo fica gravado neste aparelho enquanto você digita.</p>
+  </div>
+
+  <div class="toolbar">
+    <button class="ok" id="pdfBtn" type="button">Baixar PDF</button>
+    <button class="danger" id="clearBtn" type="button">Limpar cotação</button>
+    <button class="secondary" id="addRoomBtn" type="button">+ Adicionar ambiente</button>
+    <span class="msg" id="msg" role="status"></span>
+  </div>
+  <div id="pdfLink" class="pdflink"></div>
+
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Ambiente</th><th>Área m²</th><th>Tipo de piso</th><th>Grupo / mesmo modelo</th>
+          <th>Referência (modelo/cor)</th><th>Modelo cotado na loja</th><th>Valor unit. R$/m²</th><th>Subtotal</th><th>Ação</th>
+        </tr>
+      </thead>
+      <tbody id="floorRows">
+<tr>
+      <td><input class="roomName" data-i="0" value="Sala de estar" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="0" inputmode="decimal" placeholder="0,00" value="25,13" aria-label="Área"></td>
+      <td><input class="floorType" data-i="0" value="Porcelanato acetinado" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="0" aria-label="Grupo"><option value="">Sem grupo</option><option value="A" selected>Grupo A</option><option value="B">Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="0" value="Cinza Claro" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="0" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="0" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-0">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="0" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="1" value="Sala de jantar" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="1" inputmode="decimal" placeholder="0,00" value="21,46" aria-label="Área"></td>
+      <td><input class="floorType" data-i="1" value="Porcelanato acetinado" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="1" aria-label="Grupo"><option value="">Sem grupo</option><option value="A" selected>Grupo A</option><option value="B">Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="1" value="Cinza Claro" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="1" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="1" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-1">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="1" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="2" value="Cozinha" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="2" inputmode="decimal" placeholder="0,00" value="15,59" aria-label="Área"></td>
+      <td><input class="floorType" data-i="2" value="Porcelanato acetinado" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="2" aria-label="Grupo"><option value="">Sem grupo</option><option value="A" selected>Grupo A</option><option value="B">Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="2" value="Cinza Claro" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="2" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="2" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-2">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="2" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="3" value="Área gourmet" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="3" inputmode="decimal" placeholder="0,00" value="37,27" aria-label="Área"></td>
+      <td><input class="floorType" data-i="3" value="Porcelanato acetinado" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="3" aria-label="Grupo"><option value="">Sem grupo</option><option value="A" selected>Grupo A</option><option value="B">Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="3" value="Cinza Claro" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="3" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="3" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-3">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="3" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="4" value="Suíte" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="4" inputmode="decimal" placeholder="0,00" value="12,31" aria-label="Área"></td>
+      <td><input class="floorType" data-i="4" value="Piso vinílico" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="4" aria-label="Grupo"><option value="">Sem grupo</option><option value="A">Grupo A</option><option value="B" selected>Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="4" value="Amadeirado" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="4" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="4" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-4">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="4" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="5" value="Closet" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="5" inputmode="decimal" placeholder="0,00" value="6,66" aria-label="Área"></td>
+      <td><input class="floorType" data-i="5" value="Piso vinílico" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="5" aria-label="Grupo"><option value="">Sem grupo</option><option value="A">Grupo A</option><option value="B" selected>Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="5" value="Amadeirado" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="5" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="5" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-5">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="5" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="6" value="Banheiro da suíte" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="6" inputmode="decimal" placeholder="0,00" value="6,65" aria-label="Área"></td>
+      <td><input class="floorType" data-i="6" value="Porcelanato" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="6" aria-label="Grupo"><option value="">Sem grupo</option><option value="A">Grupo A</option><option value="B" selected>Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="6" value="Bege" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="6" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="6" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-6">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="6" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="7" value="Dormitório 1" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="7" inputmode="decimal" placeholder="0,00" value="13,64" aria-label="Área"></td>
+      <td><input class="floorType" data-i="7" value="Piso vinílico" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="7" aria-label="Grupo"><option value="">Sem grupo</option><option value="A">Grupo A</option><option value="B" selected>Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="7" value="Amadeirado" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="7" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="7" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-7">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="7" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="8" value="Dormitório 2" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="8" inputmode="decimal" placeholder="0,00" value="12,12" aria-label="Área"></td>
+      <td><input class="floorType" data-i="8" value="Piso vinílico" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="8" aria-label="Grupo"><option value="">Sem grupo</option><option value="A">Grupo A</option><option value="B" selected>Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="8" value="Bege" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="8" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="8" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-8">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="8" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="9" value="Banheiro 1" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="9" inputmode="decimal" placeholder="0,00" value="3,71" aria-label="Área"></td>
+      <td><input class="floorType" data-i="9" value="Porcelanato" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="9" aria-label="Grupo"><option value="">Sem grupo</option><option value="A">Grupo A</option><option value="B">Grupo B</option><option value="C" selected>Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="9" value="Antiderrapante" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="9" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="9" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-9">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="9" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="10" value="Banheiro 2" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="10" inputmode="decimal" placeholder="0,00" value="3,71" aria-label="Área"></td>
+      <td><input class="floorType" data-i="10" value="Porcelanato" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="10" aria-label="Grupo"><option value="">Sem grupo</option><option value="A">Grupo A</option><option value="B">Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F" selected>Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="10" value="Bege" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="10" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="10" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-10">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="10" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="11" value="Corredor interno" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="11" inputmode="decimal" placeholder="0,00" value="5,66" aria-label="Área"></td>
+      <td><input class="floorType" data-i="11" value="Piso laminado" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="11" aria-label="Grupo"><option value="">Sem grupo</option><option value="A">Grupo A</option><option value="B" selected>Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="11" value="Amadeirado" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="11" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="11" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-11">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="11" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="12" value="Escritório" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="12" inputmode="decimal" placeholder="0,00" value="6,90" aria-label="Área"></td>
+      <td><input class="floorType" data-i="12" value="Porcelanato" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="12" aria-label="Grupo"><option value="">Sem grupo</option><option value="A" selected>Grupo A</option><option value="B">Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="12" value="Cinza Claro" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="12" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="12" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-12">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="12" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="13" value="Lavanderia" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="13" inputmode="decimal" placeholder="0,00" value="5,06" aria-label="Área"></td>
+      <td><input class="floorType" data-i="13" value="Porcelanato" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="13" aria-label="Grupo"><option value="">Sem grupo</option><option value="A" selected>Grupo A</option><option value="B">Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="13" value="Cinza Claro" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="13" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="13" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-13">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="13" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="14" value="Despensa" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="14" inputmode="decimal" placeholder="0,00" value="2,81" aria-label="Área"></td>
+      <td><input class="floorType" data-i="14" value="Porcelanato" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="14" aria-label="Grupo"><option value="">Sem grupo</option><option value="A" selected>Grupo A</option><option value="B">Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="14" value="Cinza Claro" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="14" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="14" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-14">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="14" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="15" value="Depósito" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="15" inputmode="decimal" placeholder="0,00" value="7,30" aria-label="Área"></td>
+      <td><input class="floorType" data-i="15" value="Outro / definir depois" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="15" aria-label="Grupo"><option value="">Sem grupo</option><option value="A">Grupo A</option><option value="B">Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual" selected>Individual</option></select></td>
+      <td><input class="floorNote" data-i="15" value="Sem Piso" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="15" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="15" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-15">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="15" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="16" value="Garagem" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="16" inputmode="decimal" placeholder="0,00" value="35,78" aria-label="Área"></td>
+      <td><input class="floorType" data-i="16" value="Porcelanato externo antiderrapante" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="16" aria-label="Grupo"><option value="">Sem grupo</option><option value="A">Grupo A</option><option value="B">Grupo B</option><option value="C">Grupo C</option><option value="D" selected>Grupo D</option><option value="E">Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="16" value="Cinza Escuro" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="16" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="16" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-16">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="16" type="button">Excluir</button></div></td></tr>
+<tr>
+      <td><input class="roomName" data-i="17" value="Corredor / circulação externa" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="17" inputmode="decimal" placeholder="0,00" value="45,00" aria-label="Área"></td>
+      <td><input class="floorType" data-i="17" value="Porcelanato externo antiderrapante" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="17" aria-label="Grupo"><option value="">Sem grupo</option><option value="A">Grupo A</option><option value="B">Grupo B</option><option value="C">Grupo C</option><option value="D">Grupo D</option><option value="E" selected>Grupo E</option><option value="F">Grupo F</option><option value="G">Grupo G</option><option value="H">Grupo H</option><option value="I">Grupo I</option><option value="J">Grupo J</option><option value="K">Grupo K</option><option value="L">Grupo L</option><option value="M">Grupo M</option><option value="Individual">Individual</option></select></td>
+      <td><input class="floorNote" data-i="17" value="Madeirado" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="17" placeholder="Modelo / marca que a loja ofereceu" value="" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="17" inputmode="decimal" placeholder="0,00" value="" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-17">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="17" type="button">Excluir</button></div></td></tr>
+</tbody>
+    </table>
+  </div>
+</section>
+
+<div class="note">
+  <strong>Como funciona:</strong> informe a metragem e o preço por m²; o subtotal é calculado por ambiente.
+  O total geral soma os ambientes com metragem e valor preenchidos. <strong>Limpar cotação</strong> apaga só o que é da loja (loja, contato, observações, modelo cotado e preços); ambientes, metragens, tipo, grupo e sua referência ficam.
+</div>
+
+<section class="total-panel">
+  <div class="total-item"><span>Área total cadastrada</span><strong id="totalArea">0,00 m²</strong></div>
+  <div class="total-item"><span>Ambientes com preço informado</span><strong id="pricedRooms">0</strong></div>
+  <div class="total-item"><span>Total geral dos pisos</span><strong id="grandTotal">R$ 0,00</strong></div>
+</section>
+
+<div class="footer">Planejamento de pisos — Residência Dacha</div>
+</div>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="dlg-box">
+    <h3 id="dlgT"></h3>
+    <p id="dlgP"></p>
+    <div class="dlg-actions">
+      <button class="secondary" id="dlgNo" type="button">Cancelar</button>
+      <button class="danger" id="dlgYes" type="button">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+{
+const defaultRooms=[
+  {nome:"Sala de estar",area:"25,13"},{nome:"Sala de jantar",area:"21,46"},{nome:"Cozinha",area:"15,59"},
+  {nome:"Área gourmet",area:"37,27"},{nome:"Suíte",area:"12,31"},{nome:"Closet",area:"6,66"},
+  {nome:"Banheiro da suíte",area:"6,65"},{nome:"Dormitório 1",area:"13,64"},{nome:"Dormitório 2",area:"12,12"},
+  {nome:"Banheiro 1",area:"3,71"},{nome:"Banheiro 2",area:"3,71"},{nome:"Corredor interno",area:"5,66"},
+  {nome:"Escritório",area:"6,90"},{nome:"Lavanderia",area:"5,06"},{nome:"Despensa",area:"2,81"},
+  {nome:"Depósito",area:"7,30"},{nome:"Garagem",area:"35,78"},{nome:"Corredor / circulação externa",area:"45,00"}
+];
+const REF={
+  floors:{"0":"Porcelanato acetinado","1":"Porcelanato acetinado","2":"Porcelanato acetinado","3":"Porcelanato acetinado","4":"Piso vinílico","5":"Piso vinílico","6":"Porcelanato","7":"Piso vinílico","8":"Piso vinílico","9":"Porcelanato","10":"Porcelanato","11":"Piso laminado","12":"Porcelanato","13":"Porcelanato","14":"Porcelanato","15":"Outro / definir depois","16":"Porcelanato externo antiderrapante","17":"Porcelanato externo antiderrapante"},
+  groups:{"0":"A","1":"A","2":"A","3":"A","4":"B","5":"B","6":"B","7":"B","8":"B","9":"C","10":"F","11":"B","12":"A","13":"A","14":"A","15":"Individual","16":"D","17":"E"},
+  notes:{"0":"Cinza Claro","1":"Cinza Claro","2":"Cinza Claro","3":"Cinza Claro","4":"Amadeirado","5":"Amadeirado","6":"Bege","7":"Amadeirado","8":"Bege","9":"Antiderrapante","10":"Bege","11":"Amadeirado","12":"Cinza Claro","13":"Cinza Claro","14":"Cinza Claro","15":"Sem Piso","16":"Cinza Escuro","17":"Madeirado"}
+};
+const grupos=["A","B","C","D","E","F","G","H","I","J","K","L","M"];
+const KEY="DachaCotacaoPisosV2";
+const $=id=>document.getElementById(id);
+
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function blank(){return{rooms:JSON.parse(JSON.stringify(defaultRooms)),floors:Object.assign({},REF.floors),groups:Object.assign({},REF.groups),notes:Object.assign({},REF.notes),prices:{},quoted:{},loja:"",data:today(),contato:"",obs:""}}
+let state=blank();
+
+function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function num(v){
+  if(v===null||v===undefined||v==="")return 0;
+  let s=String(v).trim().replace(/\s/g,"").replace(/R\$/gi,"");
+  if(s.includes(",")&&s.includes(".")){
+    if(s.lastIndexOf(",")>s.lastIndexOf("."))s=s.replace(/\./g,"").replace(",",".");else s=s.replace(/,/g,"");
+  }else s=s.replace(",",".");
+  const n=parseFloat(s);return Number.isFinite(n)?n:0;
+}
+function fmtNum(n){return n.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function money(n){return n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}).replace(/ /g," ")}
+function fmtDate(iso){if(!iso)return"";const p=iso.split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:iso}
+
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.rooms)&&s.rooms.length){state=Object.assign(blank(),s);state.quoted=state.quoted||{}}}catch(e){}
+}
+let msgT;
+function say(t){$("msg").textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>$("msg").textContent="",4000)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+
+function groupOptions(sel){
+  return `<option value="">Sem grupo</option>`+grupos.map(g=>`<option value="${g}" ${sel===g?"selected":""}>Grupo ${g}</option>`).join("")+
+    `<option value="Individual" ${sel==="Individual"?"selected":""}>Individual</option>`;
+}
+
+function render(){
+  $("qLoja").value=state.loja||"";$("qData").value=state.data||"";$("qContato").value=state.contato||"";$("qObs").value=state.obs||"";
+  $("floorRows").innerHTML=state.rooms.map((r,i)=>{
+    const k=String(i);
+    return `<tr>
+      <td><input class="roomName" data-i="${i}" value="${esc(r.nome)}" aria-label="Ambiente"></td>
+      <td><input class="roomArea money-input" data-i="${i}" inputmode="decimal" placeholder="0,00" value="${esc(r.area)}" aria-label="Área"></td>
+      <td><input class="floorType" data-i="${i}" placeholder="Ex.: porcelanato / laminado" value="${esc(state.floors[k]||"")}" aria-label="Tipo de piso"></td>
+      <td><select class="floorGroup" data-i="${i}" aria-label="Grupo">${groupOptions(state.groups[k]||"")}</select></td>
+      <td><input class="floorNote" data-i="${i}" placeholder="Sua referência: cor, modelo..." value="${esc(state.notes[k]||"")}" aria-label="Referência"></td>
+      <td><input class="floorQuoted" data-i="${i}" placeholder="Modelo / marca que a loja ofereceu" value="${esc(state.quoted[k]||"")}" aria-label="Modelo cotado"></td>
+      <td><input class="floorPrice money-input" data-i="${i}" inputmode="decimal" placeholder="0,00" value="${esc(state.prices[k]||"")}" aria-label="Valor por m²"></td>
+      <td class="subtotal" id="subtotal-${i}">—</td>
+      <td><div class="row-actions"><button class="danger delRoom" data-i="${i}" type="button">Excluir</button></div></td></tr>`;
+  }).join("");
+  updateTotals();
+}
+
+function rows(){
+  return state.rooms.map((r,i)=>{const k=String(i),a=num(r.area),p=num(state.prices[k]);return{r,k,a,p,sub:a>0&&p>0?a*p:0}});
+}
+function updateTotals(){
+  let tA=0,t=0,n=0;
+  rows().forEach((x,i)=>{tA+=x.a;if(x.sub){t+=x.sub;n++}const c=$("subtotal-"+i);if(c)c.textContent=x.sub?money(x.sub):"—"});
+  $("totalArea").textContent=fmtNum(tA)+" m²";$("pricedRooms").textContent=String(n);$("grandTotal").textContent=money(t);
+  return{tA,t,n};
+}
+
+$("floorRows").addEventListener("input",e=>{
+  const el=e.target,i=el.dataset.i;if(i===undefined)return;
+  if(el.classList.contains("roomName"))state.rooms[+i].nome=el.value;
+  else if(el.classList.contains("roomArea"))state.rooms[+i].area=el.value;
+  else if(el.classList.contains("floorType"))state.floors[i]=el.value;
+  else if(el.classList.contains("floorNote"))state.notes[i]=el.value;
+  else if(el.classList.contains("floorQuoted"))state.quoted[i]=el.value;
+  else if(el.classList.contains("floorPrice"))state.prices[i]=el.value;
+  save();updateTotals();
+});
+$("floorRows").addEventListener("change",e=>{
+  if(e.target.classList.contains("floorGroup")){state.groups[e.target.dataset.i]=e.target.value;save()}
+});
+["qLoja","qData","qContato","qObs"].forEach(id=>$(id).addEventListener("input",e=>{
+  state[{qLoja:"loja",qData:"data",qContato:"contato",qObs:"obs"}[id]]=e.target.value;save();
+}));
+
+/* Caixa de confirmação própria (o visualizador bloqueia confirm()) */
+let dlgCb=null;
+function ask(title,text,showChk,cb){
+  $("dlgT").textContent=title;$("dlgP").textContent=text;
+  dlgCb=cb;$("dlg").classList.add("open");$("dlgNo").focus();
+}
+function closeDlg(){$("dlg").classList.remove("open");dlgCb=null}
+$("dlgNo").addEventListener("click",closeDlg);
+$("dlgYes").addEventListener("click",()=>{const cb=dlgCb;closeDlg();if(cb)cb()});
+$("dlg").addEventListener("click",e=>{if(e.target.id==="dlg")closeDlg()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("dlg").classList.contains("open"))closeDlg()});
+
+$("floorRows").addEventListener("click",e=>{
+  if(!e.target.classList.contains("delRoom"))return;
+  const i=+e.target.dataset.i,nome=state.rooms[i].nome||"este ambiente";
+  ask("Excluir ambiente?",`"${nome}" sai da lista.`,false,()=>{
+    state.rooms.splice(i,1);
+    const remap=o=>{const out={};for(let j=0;j<state.rooms.length;j++){const old=j>=i?j+1:j;if(o&&o[old]!==undefined)out[j]=o[old]}return out};
+    state.floors=remap(state.floors);state.groups=remap(state.groups);state.notes=remap(state.notes);state.prices=remap(state.prices);state.quoted=remap(state.quoted);
+    save();render();
+  });
+});
+
+$("addRoomBtn").addEventListener("click",()=>{state.rooms.push({nome:"Novo ambiente",area:""});save();render()});
+
+$("clearBtn").addEventListener("click",()=>{
+  ask("Limpar cotação?","Apaga loja, contato, observações da cotação, modelos cotados e valores por m². Ambientes, metragens, tipo, grupo e sua referência ficam.",true,()=>{
+    state.prices={};state.quoted={};state.loja="";state.contato="";state.obs="";state.data=today();
+    save();render();say("Cotação limpa. Pode começar a próxima.");
+  });
+});
+
+/* PDF */
+function getDownloads(){
+  try{
+    if(!window.claude||typeof window.claude.use!=="function")return Promise.resolve(null);
+    return Promise.race([window.claude.use("downloads").catch(()=>null),new Promise(r=>setTimeout(()=>r(null),4000))]);
+  }catch(e){return Promise.resolve(null)}
+}
+let downloadsP=getDownloads();
+function showLink(blob,name){
+  const box=$("pdfLink");const url=URL.createObjectURL(blob);
+  box.innerHTML="";const a=document.createElement("a");a.href=url;a.download=name;a.target="_blank";a.rel="noopener";
+  a.textContent="Se o download não começou, toque aqui para abrir o PDF";box.appendChild(a);box.style.display="block";
+}
+
+function buildPdf(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+  const M=10,W=doc.internal.pageSize.getWidth();
+  doc.setFillColor(62,57,53);doc.rect(M,M,W-2*M,16,"F");
+  doc.setTextColor(255);doc.setFont("helvetica","bold");doc.setFontSize(15);
+  doc.text("Cotação de pisos — Residência Dacha",M+4,M+10.5);
+  doc.setTextColor(40);doc.setFontSize(10);
+  let y=M+23;
+  const line=(lab,val)=>{doc.setFont("helvetica","bold");doc.text(lab,M,y);doc.setFont("helvetica","normal");doc.text(val||"—",M+38,y);y+=5.5};
+  line("Loja / fornecedor:",state.loja);
+  line("Data:",fmtDate(state.data));
+  line("Contato / validade:",state.contato);
+  if(state.obs&&state.obs.trim()){doc.setFont("helvetica","bold");doc.text("Observações:",M,y);doc.setFont("helvetica","normal");const ls=doc.splitTextToSize(state.obs.trim(),W-2*M-38);doc.text(ls,M+38,y);y+=ls.length*4.5+1}
+  const body=rows().map(x=>[
+    x.r.nome||"",x.a?fmtNum(x.a):"—",state.floors[x.k]||"",state.groups[x.k]||"",state.notes[x.k]||"",
+    state.quoted[x.k]||"",x.p?money(x.p):"—",x.sub?money(x.sub):"—"
+  ]);
+  const tot=updateTotals();
+  doc.autoTable({
+    startY:y+2,margin:{left:M,right:M,top:M,bottom:M},
+    head:[["Ambiente","Área m²","Tipo de piso","Grupo","Referência","Modelo cotado","R$/m²","Subtotal"]],
+    body,
+    foot:[["Total",fmtNum(tot.tA),"","","","",tot.n+" ambientes",money(tot.t)]],
+    showFoot:"lastPage",
+    styles:{font:"helvetica",fontSize:8.5,cellPadding:1.4,textColor:40,lineColor:[221,213,204],lineWidth:.2},
+    headStyles:{fillColor:[238,232,225],textColor:[77,69,62],fontStyle:"bold"},
+    footStyles:{fillColor:[62,57,53],textColor:255,fontStyle:"bold"},
+    columnStyles:{0:{cellWidth:46},1:{halign:"right",cellWidth:17},2:{cellWidth:52},3:{cellWidth:17},6:{halign:"right",cellWidth:26},7:{halign:"right",cellWidth:30}},
+    didParseCell:d=>{if(d.section==="foot"&&d.column.index===1)d.cell.styles.halign="right";if(d.section==="foot"&&d.column.index>=6)d.cell.styles.halign="right"}
+  });
+  const pages=doc.internal.getNumberOfPages(),H=doc.internal.pageSize.getHeight();
+  for(let p=1;p<=pages;p++){doc.setPage(p);doc.setFontSize(8);doc.setTextColor(130);doc.text(`Página ${p} de ${pages}`,W-M,H-4,{align:"right"})}
+  return doc;
+}
+function fileName(){
+  const loja=(state.loja||"loja").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,40)||"loja";
+  return `Cotacao_Pisos_Dacha_${loja}_${(state.data||today()).split("-").reverse().join("-")}.pdf`;
+}
+$("pdfBtn").addEventListener("click",async()=>{
+  if(!window.jspdf||!window.jspdf.jsPDF){say("Gerador de PDF ainda carregando, tente de novo em instantes.");return}
+  const b=$("pdfBtn");b.disabled=true;
+  try{
+    const doc=buildPdf(),blob=doc.output("blob"),name=fileName();
+    let downloads=await downloadsP;
+    if(!downloads&&window.claude){downloadsP=getDownloads();downloads=await downloadsP}
+    if(downloads){await downloads.save({filename:name,data:blob});say("PDF salvo: "+name)}
+    else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();showLink(blob,name);say("PDF gerado: "+name)}
+  }catch(err){
+    say(err&&err.code==="declined"?"Download cancelado.":"Não foi possível salvar o PDF aqui"+(err&&err.code?" ("+err.code+")":"")+". Abra a página no navegador do computador ou celular.");
+  }finally{b.disabled=false}
+});
+
+load();render();
+}
+</script>
+</body>
+</html>
